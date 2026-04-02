@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agents for BizDev</title>
+<link href="https://fonts.googleapis.com/css2?family=Calistoga&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FAFAF9;
+    --text: #1C1917;
+    --dim: #78716C;
+    --muted: #A8A29E;
+    --gold: #A16207;
+    --card: #FFFFFF;
+    --border: #E7E5E4;
+    --alert: #B91C1C;
+    --green: #15803D;
+  }
+
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; }
+
+  .slide { display: none; flex-direction: column; justify-content: center; height: 100vh; padding: 80px 100px; }
+  .slide.active { display: flex; }
+  .slide.center { align-items: center; text-align: center; }
+
+  .progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--gold); transition: width 0.3s; z-index: 100; }
+  .slide-num { position: fixed; bottom: 28px; right: 40px; font-size: 16px; color: var(--muted); z-index: 100; }
+  .notes { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #F5F5F4; border-top: 1px solid var(--border); padding: 24px 40px; font-size: 18px; color: var(--dim); line-height: 1.6; z-index: 200; max-height: 180px; }
+  .notes.visible { display: block; }
+
+  /* Type — huge, warm, editorial */
+  .hero { font-family: 'Calistoga', Georgia, serif; font-size: 96px; line-height: 1.05; color: var(--text); }
+  .h2 { font-family: 'Calistoga', Georgia, serif; font-size: 72px; line-height: 1.1; margin-bottom: 40px; }
+  .support { font-size: 40px; color: var(--dim); line-height: 1.3; max-width: 900px; }
+  .body { font-size: 32px; color: var(--dim); line-height: 1.4; }
+  .label { font-size: 20px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+
+  .big-num { font-family: 'Calistoga', serif; font-size: 240px; color: var(--gold); line-height: 0.9; }
+  .gold { color: var(--gold); }
+  .alert { color: var(--alert); }
+  .green { color: var(--green); }
+
+  /* Signal rows */
+  .signal-row { display: flex; align-items: center; gap: 28px; padding: 24px 0; border-bottom: 1px solid var(--border); }
+  .signal-row:last-child { border-bottom: none; }
+  .signal-icon { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .signal-text { font-size: 36px; color: var(--text); }
+  .signal-sub { font-size: 24px; color: var(--dim); margin-top: 4px; }
+
+  /* Cards */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 36px; }
+  .card h3 { font-family: 'Calistoga', serif; font-size: 36px; margin-bottom: 16px; }
+  .card p { font-size: 28px; color: var(--dim); line-height: 1.4; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; max-width: 900px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; max-width: 1000px; }
+
+  /* Prompt bubble */
+  .prompt-bubble { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 48px 56px; font-size: 36px; line-height: 1.4; color: var(--text); max-width: 900px; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .prompt-bubble .avatar { position: absolute; top: -20px; left: -20px; width: 44px; height: 44px; background: var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 18px; }
+
+  /* Screenshot area */
+  .screenshot { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 48px; text-align: center; color: var(--muted); font-size: 20px; min-height: 280px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; width: 100%; max-width: 800px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+
+  /* Telegram mock */
+  .telegram { background: #1C1917; border-radius: 20px; padding: 36px; max-width: 520px; color: #FAFAF9; }
+  .telegram-head { font-size: 16px; color: #78716C; margin-bottom: 20px; }
+  .telegram-msg { font-size: 28px; line-height: 1.7; }
+  .telegram-msg .name { font-weight: 700; }
+  .telegram-msg .sub { color: #A8A29E; font-size: 24px; }
+
+  /* Risk table */
+  .risk-table { width: 100%; max-width: 900px; border-collapse: collapse; }
+  .risk-table th { text-align: left; padding: 20px 24px; border-bottom: 2px solid var(--gold); color: var(--gold); font-size: 20px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+  .risk-table td { padding: 20px 24px; border-bottom: 1px solid var(--border); font-size: 28px; color: var(--text); vertical-align: top; }
+  .risk-table td:first-child { font-weight: 600; white-space: nowrap; }
+  .risk-table td:last-child { color: var(--dim); }
+
+  /* Flow */
+  .flow { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .flow-step { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 28px; font-size: 26px; }
+  .flow-step.lit { border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  .flow-arr { color: var(--muted); font-size: 26px; }
+
+  .fade-in { animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; } }
+
+  @media print { .slide { display: flex !important; page-break-after: always; } .progress,.slide-num,.notes { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="slide-num" id="slideNum"></div>
+<div class="notes" id="notes"></div>
+
+<!-- 1 TITLE -->
+<div class="slide center" data-notes="Introduce yourself in one sentence. Then: I'm going to show you how to find warm leads while you sleep — and I'll do a live demo.">
+  <div class="hero">Find warm leads<br><span class="gold">while you sleep</span></div>
+</div>
+
+<!-- 2 THE NUMBER -->
+<div class="slide center" data-notes="Every salesperson knows this. You spend mornings scrolling LinkedIn, researching, updating CRM. Half your day is gone before you talk to anyone.">
+  <div class="big-num">70%</div>
+  <p class="support">of your day is research, not selling</p>
+</div>
+
+<!-- 3 PEOPLE ARE TELLING YOU -->
+<div class="slide" data-notes="A signal is someone showing interest without telling you directly. Most salespeople miss them because they're scattered. Walk through the list — each one is a clue hiding in plain sight.">
+  <div class="h2">Signals hiding<br>in plain sight</div>
+  <div style="max-width: 700px;">
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #FEF3C7;">&#x1F44D;</div>
+      <div><div class="signal-text">Liked a post about your topic</div></div>
+    </div>
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #DBEAFE;">&#x1F465;</div>
+      <div><div class="signal-text">Follows influencers in your space</div></div>
+    </div>
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #D1FAE5;">&#x1F4AC;</div>
+      <div><div class="signal-text">Commented with a question</div></div>
+    </div>
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #FEE2E2;">&#x1F4BC;</div>
+      <div><div class="signal-text">Changed jobs recently</div></div>
+    </div>
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #F3E8FF;">&#x1F4CB;</div>
+      <div><div class="signal-text">Their company is hiring</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 STACKING -->
+<div class="slide center" data-notes="This is the key concept. One signal is noise. Three signals from the same person is a buying window. Research shows stacked signals convert 3-5x better. When someone likes posts from multiple influencers AND just changed jobs — that's when you call.">
+  <div class="h2">One signal is noise</div>
+  <div class="hero" style="margin-top: 16px;">Three means<br><span class="gold">call now</span></div>
+</div>
+
+<!-- 5 THE QUESTION -->
+<div class="slide center" data-notes="Pause here. Let this land. Then say: that's exactly what I built.">
+  <div class="h2" style="color: var(--dim); font-size: 44px;">What if someone tracked<br>all of this for you —<br><span class="gold">automatically?</span></div>
+</div>
+
+<!-- 6 I JUST ASK -->
+<div class="slide" data-notes="This is the most important slide. You don't write code. You talk to your AI. Show how natural the instruction is. This is what the audience should remember.">
+  <div class="label" style="margin-bottom: 20px;">What I tell the AI</div>
+  <div class="prompt-bubble">
+    <div class="avatar">S</div>
+    Go to my LinkedIn, open my latest post, and bring me a list of everyone who liked it — name, title, company.
+  </div>
+</div>
+
+<!-- 7 WHAT HAPPENS -->
+<div class="slide" data-notes="Walk through briefly — the AI opens a real browser using your saved login, navigates to the post, clicks reactions, and returns structured data. No code. Just a conversation.">
+  <div class="h2">What happens</div>
+  <div class="flow">
+    <div class="flow-step lit">Opens a browser</div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step">Uses your saved login</div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step">Finds the post</div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step">Reads every liker</div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step lit">Returns a list</div>
+  </div>
+</div>
+
+<!-- 8 TOOLS — ALREADY IN YOUR BROWSER -->
+<div class="slide" data-notes="Start with what's already available to everyone — no setup needed. Chrome Auto Browse is Google's agent mode built into Chrome (US first, expanding). Claude in Chrome is Anthropic's sidebar extension. Say: you might already have this.">
+  <div class="h2">Already in <span class="gold">your browser</span></div>
+  <div style="max-width: 800px;">
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #DBEAFE; font-size: 18px; font-weight: 700; color: #1E40AF;">G</div>
+      <div><div class="signal-text">Chrome Auto Browse</div><div class="signal-sub">Google — Chrome itself becomes an AI agent</div></div>
+    </div>
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #FEF3C7; font-size: 18px; font-weight: 700; color: #A16207;">C</div>
+      <div><div class="signal-text">Claude in Chrome</div><div class="signal-sub">Anthropic — AI copilot as a browser extension</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 8b TOOLS — FOR AI AGENTS -->
+<div class="slide" data-notes="These are the tools for building automated pipelines — what developers use. Puppeteer/Playwright are the foundation. Agent Browser has a nice dashboard. Stagehand is the newest, fastest. Browser Use is open-source community favorite. Say: this is what I use to build the system I showed you.">
+  <div class="h2">For building <span class="gold">agent pipelines</span></div>
+  <div style="max-width: 800px;">
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #DBEAFE; font-size: 18px; font-weight: 700; color: #1E40AF;">P</div>
+      <div><div class="signal-text">Puppeteer / Playwright</div><div class="signal-sub">Google / Microsoft — the foundation</div></div>
+    </div>
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #F3E8FF; font-size: 18px; font-weight: 700; color: #7C3AED;">A</div>
+      <div><div class="signal-text">Agent Browser</div><div class="signal-sub">Vercel — dashboard, sessions, built for agents</div></div>
+    </div>
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #FEF3C7; font-size: 18px; font-weight: 700; color: #A16207;">S</div>
+      <div><div class="signal-text">Stagehand</div><div class="signal-sub">Browserbase — newest, 44% faster</div></div>
+    </div>
+    <div class="signal-row">
+      <div class="signal-icon" style="background: #D1FAE5; font-size: 18px; font-weight: 700; color: #15803D;">B</div>
+      <div><div class="signal-text">Browser Use</div><div class="signal-sub">Open-source — works with any AI model</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 9 LIVE DEMO -->
+<div class="slide center" data-notes="Tell the audience: let me show you this right now. Switch to the live demo. Run the scripts. Come back to the presentation after.">
+  <div class="hero"><span class="gold">Live demo</span></div>
+</div>
+
+<!-- 9 RESULTS -->
+<div class="slide" data-notes="After the live demo, come back to this slide. Show the Google Sheet with extracted data. Point out the 2nd-degree connections — people interested in your topic who don't know you yet.">
+  <div class="h2"><span class="gold">17 people</span> in 30 seconds</div>
+  <img src="screenshots/google-sheet-prospects.png" alt="Google Sheet with extracted prospects" style="max-width: 800px; width: 100%; border-radius: 12px; border: 1px solid var(--border);">
+</div>
+
+<!-- 10 ANY PLATFORM -->
+<div class="slide center" data-notes="Quick mention — same approach works on Twitter, G2, Glassdoor, anywhere with a browser. Show the Twitter screenshot if you have one.">
+  <div class="h2">Works on<br><span class="gold">any platform</span></div>
+  <p class="support">LinkedIn, X, G2, Glassdoor</p>
+</div>
+
+<!-- 11 SET IT UP ONCE -->
+<div class="slide" data-notes="Explain: I set this up to run automatically every two weeks. It checks influencer posts, collects likers, and anyone who shows up twice becomes a warm lead. I get a message every Monday morning.">
+  <div class="h2">Set it up once</div>
+  <div class="two-col" style="margin-top: 16px;">
+    <div class="card">
+      <h3>Every two weeks</h3>
+      <p>Checks 8 influencers and their recent posts</p>
+    </div>
+    <div class="card">
+      <h3>Super-fan detection</h3>
+      <p>Liked 2+ influencers = warm lead</p>
+    </div>
+  </div>
+</div>
+
+<!-- 12 MONDAY MORNING -->
+<div class="slide" data-notes="This is the vision. You wake up Monday, open your phone, and the research is done. Three warm prospects with context. Point out the detail — it tells you WHY they're warm.">
+  <div class="h2">Monday morning</div>
+  <div class="telegram">
+    <div class="telegram-head">Telegram &middot; 08:00</div>
+    <div class="telegram-msg">
+      <span style="color: #4ade80;"><strong>3 warm prospects:</strong></span><br><br>
+      <span class="name">Sarah K.</span> VP Marketing, TechCo<br>
+      <span class="sub">3 influencer likes + company hiring</span><br><br>
+      <span class="name">David M.</span> Head of Growth<br>
+      <span class="sub">Changed jobs 2 weeks ago</span><br><br>
+      <span class="name">Lisa R.</span> CRO, ScaleUp<br>
+      <span class="sub">Commented on AI automation post</span>
+    </div>
+  </div>
+</div>
+
+<!-- 13 RISKS -->
+<div class="slide" data-notes="Quick word of caution. Walk through the table — this is the screenshot moment. People will photograph this. Be honest about the risks.">
+  <div class="h2">Be careful</div>
+  <table class="risk-table">
+    <tr><th>Risk</th><th>What to do</th></tr>
+    <tr><td>Account ban</td><td>Random delays, max 4 pages per session</td></tr>
+    <tr><td>Credential leak</td><td>Profile folder = your login. Protect it.</td></tr>
+    <tr><td>Privacy (GDPR)</td><td>Only collect what you'd use in a cold email</td></tr>
+    <tr><td>Platform ToS</td><td>Stay within reasonable human-speed browsing</td></tr>
+  </table>
+</div>
+
+<!-- 14 WHAT ELSE -->
+<div class="slide" data-notes="Quick fire through possibilities. Each one is something you could ask your AI agent to do. The point is: if it has a browser, the agent can do it.">
+  <div class="h2">What else</div>
+  <div class="three-col">
+    <div class="card"><h3>Research</h3><p>Prospect profiles before calls</p></div>
+    <div class="card"><h3>Monitor</h3><p>Competitor posts and engagement</p></div>
+    <div class="card"><h3>Detect</h3><p>Hiring spikes at target companies</p></div>
+  </div>
+</div>
+
+<!-- 15 CLOSE -->
+<div class="slide center" data-notes="Thank the audience. Point to the QR code. Mention the blog post with links to all the tools.">
+  <div class="h2">Let's connect</div>
+  <img src="qr-linkedin.png" alt="QR code to connect on LinkedIn" style="margin-top: 32px; width: 240px; height: 240px; border-radius: 12px;">
+</div>
+
+<script>
+  const S=document.querySelectorAll('.slide'),P=document.getElementById('progress'),N=document.getElementById('slideNum'),T=document.getElementById('notes');
+  let c=0,nv=false;
+  function go(n){S[c].classList.remove('active');c=Math.max(0,Math.min(n,S.length-1));const s=S[c];s.classList.remove('fade-in');void s.offsetWidth;s.classList.add('active','fade-in');P.style.width=((c+1)/S.length*100)+'%';N.textContent=(c+1)+'/'+S.length;T.textContent=s.dataset.notes||'';}
+  document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(c+1);}else if(e.key==='ArrowLeft'){e.preventDefault();go(c-1);}else if(e.key.toLowerCase()==='n'){nv=!nv;T.classList.toggle('visible',nv);}else if(e.key==='Home')go(0);else if(e.key==='End')go(S.length-1);});
+  let tx=0;document.addEventListener('touchstart',e=>tx=e.changedTouches[0].screenX);document.addEventListener('touchend',e=>{const d=tx-e.changedTouches[0].screenX;if(Math.abs(d)>50)d>0?go(c+1):go(c-1);});
+  go(0);
+</script>
+</body>
+</html>
